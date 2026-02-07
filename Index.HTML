@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Greek Memory Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        /* Home Page Styles */
+        .home-screen {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 60px 40px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .home-screen h1 {
+            font-size: 3em;
+            color: #667eea;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .home-screen .subtitle {
+            font-size: 1.2em;
+            color: #666;
+            margin-bottom: 50px;
+        }
+
+        .mode-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+
+        .mode-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 20px 40px;
+            font-size: 1.3em;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .mode-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .mode-btn:active {
+            transform: translateY(-1px);
+        }
+
+        .mode-btn.disabled {
+            background: linear-gradient(135deg, #ccc 0%, #999 100%);
+            cursor: not-allowed;
+            opacity: 0.6;
+        }
+
+        .mode-btn.disabled:hover {
+            transform: none;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Game Screen Styles */
+        .game-screen {
+            display: none;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .score-display {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .player-scores {
+            display: flex;
+            gap: 30px;
+        }
+
+        .player-score {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 10px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+
+        .player-score.active {
+            box-shadow: 0 0 20px rgba(102, 126, 234, 0.8);
+            transform: scale(1.1);
+        }
+
+        .back-btn, .restart-btn {
+            background: #764ba2;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .back-btn:hover, .restart-btn:hover {
+            background: #667eea;
+            transform: translateY(-2px);
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 15px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .card {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 2.5em;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            position: relative;
+            transform-style: preserve-3d;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .card.flipped {
+            background: white;
+            color: #667eea;
+            border: 3px solid #667eea;
+        }
+
+        .card.matched {
+            background: #4caf50;
+            color: white;
+            cursor: default;
+            animation: matchPulse 0.5s ease;
+        }
+
+        @keyframes matchPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .card.hidden {
+            color: transparent;
+            user-select: none;
+        }
+
+        .game-over-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .modal-content h2 {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .modal-content p {
+            font-size: 1.3em;
+            color: #666;
+            margin-bottom: 30px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .modal-btn {
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .modal-btn.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .modal-btn.secondary {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .modal-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .difficulty-selector {
+            margin: 30px 0;
+        }
+
+        .difficulty-selector h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .difficulty-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .difficulty-btn {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .difficulty-btn.selected {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .difficulty-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        @media (max-width: 768px) {
+            .home-screen h1 {
+                font-size: 2em;
+            }
+
+            .game-board {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 10px;
+            }
+
+            .card {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Home Screen -->
+        <div class="home-screen" id="homeScreen">
+            <h1>🎮 Greek Memory Game</h1>
+            <p class="subtitle">Test your memory with Greek alphabets!</p>
+            
+            <div class="difficulty-selector">
+                <h3>Select Difficulty:</h3>
+                <div class="difficulty-buttons">
+                    <button class="difficulty-btn" data-pairs="6">Easy (6 pairs)</button>
+                    <button class="difficulty-btn selected" data-pairs="8">Medium (8 pairs)</button>
+                    <button class="difficulty-btn" data-pairs="10">Hard (10 pairs)</button>
+                    <button class="difficulty-btn" data-pairs="12">Expert (12 pairs)</button>
+                </div>
+            </div>
+
+            <div class="mode-buttons">
+                <button class="mode-btn" id="soloBtn">🎯 Solo Play</button>
+                <button class="mode-btn" id="friendBtn">👥 Play with Friend</button>
+                <button class="mode-btn disabled" id="onlineBtn">🌐 Play Online</button>
+            </div>
+        </div>
+
+        <!-- Game Screen -->
+        <div class="game-screen" id="gameScreen">
+            <div class="game-header">
+                <button class="back-btn" id="backBtn">← Back to Menu</button>
+                <div class="player-scores" id="scoreDisplay">
+                    <!-- Scores will be inserted here -->
+                </div>
+                <button class="restart-btn" id="restartBtn">🔄 Restart</button>
+            </div>
+            <div class="game-board" id="gameBoard">
+                <!-- Cards will be generated here -->
+            </div>
+        </div>
+
+        <!-- Game Over Modal -->
+        <div class="game-over-modal" id="gameOverModal">
+            <div class="modal-content">
+                <h2 id="modalTitle">Game Over!</h2>
+                <p id="modalMessage"></p>
+                <div class="modal-buttons">
+                    <button class="modal-btn primary" id="playAgainBtn">Play Again</button>
+                    <button class="modal-btn secondary" id="menuBtn">Main Menu</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Greek Alphabets
+        const greekAlphabets = [
+            'Α', 'Β', 'Γ', 'Δ', 'Ε', 'Ζ', 'Η', 'Θ', 
+            'Ι', 'Κ', 'Λ', 'Μ', 'Ν', 'Ξ', 'Ο', 'Π',
+            'Ρ', 'Σ', 'Τ', 'Υ', 'Φ', 'Χ', 'Ψ', 'Ω'
+        ];
+
+        // Game State
+        let gameMode = 'solo';
+        let currentPlayer = 1;
+        let player1Score = 100;
+        let player2Score = 100;
+        let flippedCards = [];
+        let matchedPairs = 0;
+        let totalPairs = 8;
+        let canFlip = true;
+
+        // DOM Elements
+        const homeScreen = document.getElementById('homeScreen');
+        const gameScreen = document.getElementById('gameScreen');
+        const gameBoard = document.getElementById('gameBoard');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const gameOverModal = document.getElementById('gameOverModal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+
+        // Difficulty Selection
+        const difficultyButtons = document.querySelectorAll('.difficulty-btn');
+        difficultyButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                difficultyButtons.forEach(b => b.classList.remove('selected'));
+                btn.classList.add('selected');
+                totalPairs = parseInt(btn.dataset.pairs);
+            });
+        });
+
+        // Mode Selection
+        document.getElementById('soloBtn').addEventListener('click', () => {
+            gameMode = 'solo';
+            startGame();
+        });
+
+        document.getElementById('friendBtn').addEventListener('click', () => {
+            gameMode = 'friend';
+            startGame();
+        });
+
+        document.getElementById('onlineBtn').addEventListener('click', () => {
+            alert('🚧 Online play is under development! Coming soon...');
+        });
+
+        // Back and Restart Buttons
+        document.getElementById('backBtn').addEventListener('click', () => {
+            gameScreen.style.display = 'none';
+            homeScreen.style.display = 'block';
+        });
+
+        document.getElementById('restartBtn').addEventListener('click', () => {
+            startGame();
+        });
+
+        document.getElementById('playAgainBtn').addEventListener('click', () => {
+            gameOverModal.style.display = 'none';
+            startGame();
+        });
+
+        document.getElementById('menuBtn').addEventListener('click', () => {
+            gameOverModal.style.display = 'none';
+            gameScreen.style.display = 'none';
+            homeScreen.style.display = 'block';
+        });
+
+        // Start Game Function
+        function startGame() {
+            // Reset game state
+            currentPlayer = 1;
+            player1Score = 100;
+            player2Score = 100;
+            flippedCards = [];
+            matchedPairs = 0;
+            canFlip = true;
+
+            // Show game screen
+            homeScreen.style.display = 'none';
+            gameScreen.style.display = 'block';
+
+            // Update score display
+            updateScoreDisplay();
+
+            // Create game board
+            createBoard();
+        }
+
+        // Update Score Display
+        function updateScoreDisplay() {
+            if (gameMode === 'solo') {
+                scoreDisplay.innerHTML = `
+                    <div class="player-score active">
+                        Score: ${player1Score}
+                    </div>
+                `;
+            } else {
+                scoreDisplay.innerHTML = `
+                    <div class="player-score ${currentPlayer === 1 ? 'active' : ''}">
+                        Player 1: ${player1Score}
+                    </div>
+                    <div class="player-score ${currentPlayer === 2 ? 'active' : ''}">
+                        Player 2: ${player2Score}
+                    </div>
+                `;
+            }
+        }
+
+        // Create Game Board
+        function createBoard() {
+            gameBoard.innerHTML = '';
+            
+            // Select random Greek letters
+            const selectedLetters = greekAlphabets.slice(0, totalPairs);
+            const cards = [...selectedLetters, ...selectedLetters];
+            
+            // Shuffle cards
+            cards.sort(() => Math.random() - 0.5);
+
+            // Create card elements
+            cards.forEach((letter, index) => {
+                const card = document.createElement('div');
+                card.className = 'card hidden';
+                card.dataset.letter = letter;
+                card.dataset.index = index;
+                card.textContent = letter;
+                
+                card.addEventListener('click', () => flipCard(card));
+                gameBoard.appendChild(card);
+            });
+
+            // Adjust grid columns based on number of pairs
+            const cols = totalPairs <= 6 ? 4 : totalPairs <= 8 ? 4 : totalPairs <= 10 ? 5 : 6;
+            gameBoard.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+        }
+
+        // Flip Card Function
+        function flipCard(card) {
+            if (!canFlip || card.classList.contains('flipped') || card.classList.contains('matched')) {
+                return;
+            }
+
+            card.classList.add('flipped');
+            card.classList.remove('hidden');
+            flippedCards.push(card);
+
+            if (flippedCards.length === 2) {
+                canFlip = false;
+                checkMatch();
+            }
+        }
+
+        // Check Match Function
+        function checkMatch() {
+            const [card1, card2] = flippedCards;
+            const isMatch = card1.dataset.letter === card2.dataset.letter;
+
+            setTimeout(() => {
+                if (isMatch) {
+                    // Cards match
+                    card1.classList.add('matched');
+                    card2.classList.add('matched');
+                    matchedPairs++;
+
+                    // Check if game is over
+                    if (matchedPairs === totalPairs) {
+                        endGame();
+                    }
+                } else {
+                    // Cards don't match - deduct points
+                    if (gameMode === 'solo') {
+                        player1Score = Math.max(0, player1Score - 4);
+                        if (player1Score === 0) {
+                            endGame();
+                        }
+                    } else {
+                        if (currentPlayer === 1) {
+                            player1Score = Math.max(0, player1Score - 4);
+                            currentPlayer = 2;
+                        } else {
+                            player2Score = Math.max(0, player2Score - 4);
+                            currentPlayer = 1;
+                        }
+
+                        if (player1Score === 0 || player2Score === 0) {
+                            endGame();
+                        }
+                    }
+
+                    // Flip cards back
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    card1.classList.add('hidden');
+                    card2.classList.add('hidden');
+                }
+
+                updateScoreDisplay();
+                flippedCards = [];
+                canFlip = true;
+            }, 800);
+        }
+
+        // End Game Function
+        function endGame() {
+            let title, message;
+
+            if (gameMode === 'solo') {
+                if (matchedPairs === totalPairs) {
+                    title = '🎉 Congratulations!';
+                    message = `You won with a score of ${player1Score} points!`;
+                } else {
+                    title = '😢 Game Over!';
+                    message = 'Your score reached 0. Better luck next time!';
+                }
+            } else {
+                if (matchedPairs === totalPairs) {
+                    const winner = player1Score > player2Score ? 'Player 1' : 
+                                   player2Score > player1Score ? 'Player 2' : 'It\'s a tie';
+                    title = winner === 'It\'s a tie' ? '🤝 Tie Game!' : `🏆 ${winner} Wins!`;
+                    message = `Player 1: ${player1Score} | Player 2: ${player2Score}`;
+                } else {
+                    const loser = player1Score === 0 ? 'Player 1' : 'Player 2';
+                    const winner = player1Score === 0 ? 'Player 2' : 'Player 1';
+                    title = `🏆 ${winner} Wins!`;
+                    message = `${loser} ran out of points!`;
+                }
+            }
+
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            gameOverModal.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
